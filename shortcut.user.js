@@ -30,7 +30,7 @@ const reviewDefaults = ({
     "x86_64-darwin":
       targetsStableRelease && (!hasRebuilds || hasDarwinRebuilds) ? `yes_sandbox_${darwinSandbox}` : "no",
     "aarch64-darwin": !hasRebuilds || hasDarwinRebuilds ? `yes_sandbox_${darwinSandbox}` : "no",
-    // "riscv64-linux": false,
+    "riscv64-linux": !hasRebuilds || hasLinuxRebuilds,
     // "extra-args": "",
     // "push-to-cache": true,
     // "upterm": false,
