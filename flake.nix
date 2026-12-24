@@ -10,32 +10,12 @@
     let
       inherit (nixpkgs) lib;
 
-      importNixpkgs =
-        system:
-        import nixpkgs {
-          inherit system;
-          config.allowDeprecatedx86_64Darwin = true;
-
-          overlays = [
-            (final: prev: {
-              nixpkgs-review = prev.nixpkgs-review.overrideAttrs (attrs: {
-                patches = attrs.patches or [ ] ++ [
-                  (final.fetchpatch2 {
-                    # https://github.com/Mic92/nixpkgs-review/pull/654
-                    url = "https://github.com/Mic92/nixpkgs-review/commit/5aa30517cea5b4f80056ab5a175467e3acf33930.patch";
-                    hash = "sha256-LweGea6LPc3TfxD4ceRRGAE8B8EOTDly1usRQWok3Bo=";
-                  })
-                ];
-              });
-            })
-          ];
-        };
+      importNixpkgs = system: nixpkgs.legacyPackages.${system};
 
       eachSystem = f: lib.genAttrs systems (system: f (importNixpkgs system));
       systems = [
         "x86_64-linux"
         "aarch64-linux"
-        "x86_64-darwin"
         "aarch64-darwin"
         "riscv64-linux"
       ];
@@ -71,6 +51,13 @@
         '';
         nu = pkgs.runCommand "nu-check" { } ''
           ${lib.getExe pkgs.nushell} -c 'for x in (glob ${self}/**/*.nu) { print $"checking ($x)"; nu-check $x -d }'
+          touch $out
+        '';
+        zizmor = pkgs.runCommand "zizmor-check" { } ''
+          cp -r --no-preserve=mode ${self} repo
+          ${lib.getExe pkgs.zizmor} repo
+          ${lib.getExe pkgs.gitMinimal} init repo -b main
+          (cd repo && ${lib.getExe pkgs.gh-actions-lock} --verify-local)
           touch $out
         '';
       });

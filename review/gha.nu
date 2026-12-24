@@ -45,15 +45,20 @@ export def "gha review-inputs" [] {
   $env.INPUTS
   | from json
   | upsert extra-args { default "" }
+  | upsert extra-build-args { default "" }
   | update cells -c [
     x86_64-linux
     aarch64-linux
     riscv64-linux
+    allow-unfree
+    allow-insecure
+    tests
     push-to-cache
     upterm
     post-result
   ] { $in == "true" }
-  | update pr { into int }
+  | update pr { str trim | str trim --left --char "#" | into int }
+  | update extra-args {|inputs| prepend ([--tests] | where { $inputs.tests }) | compact -e | str join ' ' }
   | insert extra-args-raw { $in.extra-args }
   | update extra-args { $"[($in)]" | from nuon }
 }
